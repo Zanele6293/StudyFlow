@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and cumulative streak/recovery counters.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "currentStreak": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "totalRecoveredSessions": { "type": "number" },
+        "totalCompletedTasks": { "type": "number" },
+        "lastCompletedDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "currentStreak", "longestStreak", "totalRecoveredSessions", "totalCompletedTasks", "lastCompletedDate", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Raw captured text or voice transcript parsed into an executive summary and centralized tasks.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "rawText": { "type": "string", "minLength": 1, "maxLength": 15000 },
+        "summary": { "type": "string", "maxLength": 3000 },
+        "inputMode": { "type": "string", "enum": ["text", "voice"] },
+        "extractedTaskCount": { "type": "number" },
+        "privacySanitized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "rawText", "summary", "inputMode", "extractedTaskCount", "privacySanitized", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Actionable item assigned to a flexible daily buffer zone with algorithmic priority weighting.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "zone": { "type": "string", "enum": ["morning", "afternoon", "evening", "overflow"] },
+        "difficulty": { "type": "number" },
+        "priorityLevel": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "estimatedMinutes": { "type": "number" },
+        "computedWeight": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "recovered"] },
+        "sourceNoteId": { "type": "string", "maxLength": 128 },
+        "sourceNoteTitle": { "type": "string", "maxLength": 200 },
+        "stallCount": { "type": "number" },
+        "fakeCompletionFlags": { "type": "number" },
+        "startedAtMs": { "type": "number" },
+        "completedAtMs": { "type": "number" },
+        "lastInteractionMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "pinnedTop3": { "type": "boolean" },
+        "sourceSummary": { "type": "string", "maxLength": 3000 },
+        "sourceSnippet": { "type": "string", "maxLength": 1000 },
+        "priorityReason": { "type": "string", "maxLength": 300 },
+        "tag": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["ownerId", "title", "notes", "ownerName", "dueDate", "zone", "difficulty", "priorityLevel", "estimatedMinutes", "computedWeight", "status", "sourceNoteId", "sourceNoteTitle", "stallCount", "fakeCompletionFlags", "startedAtMs", "completedAtMs", "lastInteractionMs", "createdAt", "updatedAt"]
+    },
+    "IdleBlock": {
+      "title": "IdleBlock",
+      "description": "Detected spontaneous free calendar block used for non-cascading catch-up re-allocation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "startTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "endTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "suggestedZone": { "type": "string", "enum": ["morning", "afternoon", "evening"] },
+        "assignedTaskId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["available", "claimed", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "label", "startTime", "endTime", "durationMinutes", "suggestedZone", "assignedTaskId", "status", "createdAt", "updatedAt"]
+    },
+    "Reflection": {
+      "title": "Reflection",
+      "description": "Daily voice or text journaling entry kept in a rolling weekly memory window.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekKey": { "type": "string", "minLength": 6, "maxLength": 16 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "dayLabel": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "transcript": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "moodScore": { "type": "number" },
+        "energyLevel": { "type": "string", "enum": ["low", "steady", "high"] },
+        "inputMode": { "type": "string", "enum": ["voice", "text"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "weekKey", "date", "dayLabel", "transcript", "moodScore", "energyLevel", "inputMode", "createdAt", "updatedAt"]
+    },
+    "WeeklySynthesis": {
+      "title": "WeeklySynthesis",
+      "description": "LLM-synthesized Friday milestone summary of acquired skills, learning objectives, and burnout risk.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekKey": { "type": "string", "minLength": 6, "maxLength": 16 },
+        "milestoneSummary": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "acquiredSkills": { "type": "array" },
+        "completedObjectives": { "type": "array" },
+        "wellbeingSummary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "burnoutRisk": { "type": "string", "enum": ["low", "moderate", "elevated"] },
+        "encouragementNote": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "entryCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "weekKey", "milestoneSummary", "acquiredSkills", "completedObjectives", "wellbeingSummary", "burnoutRisk", "encouragementNote", "entryCount", "createdAt", "updatedAt"]
+    },
+    "NudgeEvent": {
+      "title": "NudgeEvent",
+      "description": "Log of behavioral accountability nudges triggered by stalls or rapid fake-completion flags.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "triggerReason": { "type": "string", "enum": ["stall", "fake_completion", "overflow", "manual_boost"] },
+        "videoTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "videoUrl": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "channelName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actionTaken": { "type": "string", "enum": ["watched", "dismissed", "refocused"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "taskId", "triggerReason", "videoTitle", "videoUrl", "channelName", "actionTaken", "createdAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Grounded AI study note generated from a single PDF page, URL, photo, voice note, or messy transcript, with structured SVG diagram data.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sourceType": { "type": "string", "enum": ["pdf", "url", "photo", "voice", "text"] },
+        "sourceRef": { "type": "string", "maxLength": 300 },
+        "pageNumber": { "type": "number" },
+        "totalPages": { "type": "number" },
+        "mode": { "type": "string", "enum": ["concept", "spec", "actions"] },
+        "tag": { "type": "string", "maxLength": 60 },
+        "markdown": { "type": "string", "maxLength": 25000 },
+        "visualDiagram": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "sourceType", "sourceRef", "pageNumber", "totalPages", "mode", "tag", "markdown", "visualDiagram", "createdAt", "updatedAt"]
+    },
+    "ActionItem": {
+      "title": "ActionItem",
+      "description": "Actionable task extracted from study notes or meeting transcripts with honest Unassigned / Not specified defaults.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "task": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "owner": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "sourceNoteId": { "type": "string", "maxLength": 128 },
+        "sourceNoteTitle": { "type": "string", "maxLength": 200 },
+        "tag": { "type": "string", "maxLength": 60 },
+        "isCompleted": { "type": "boolean" },
+        "scheduledBlockId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "task", "owner", "dueDate", "sourceNoteId", "sourceNoteTitle", "tag", "isCompleted", "scheduledBlockId", "createdAt", "updatedAt"]
+    },
+    "StudyBlock": {
+      "title": "StudyBlock",
+      "description": "Editable app-owned study or task block placed on the weekly/day timetable.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "linkedNoteId": { "type": "string", "maxLength": 128 },
+        "linkedActionItemId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "tag": { "type": "string", "maxLength": 60 },
+        "isCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "linkedNoteId", "linkedActionItemId", "date", "startTime", "endTime", "tag", "isCompleted", "createdAt", "updatedAt"]
+    },
+    "CalendarSettings": {
+      "title": "CalendarSettings",
+      "description": "Private owner-only read-only .ics feed URL and configurable study hours.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "icsUrl": { "type": "string", "maxLength": 1000 },
+        "studyStartHour": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "studyEndHour": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "icsUrl", "studyStartHour", "studyEndHour", "timezone", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Strict owner-only profile document storing user PII and streak counters."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "User-owned raw text or voice notes parsed by Gemini."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Centralized task collection linked back to source notes and assigned to daily buffer zones."
+    },
+    "/idleBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/IdleBlock" },
+      "description": "Detected free calendar windows for overflow recovery without cascading backlogs."
+    },
+    "/reflections/{reflectionId}": {
+      "schema": { "$ref": "#/entities/Reflection" },
+      "description": "Daily voice/text reflection journal entries."
+    },
+    "/weeklySyntheses/{synthesisId}": {
+      "schema": { "$ref": "#/entities/WeeklySynthesis" },
+      "description": "Weekly Friday milestone summaries synthesized from the rolling 7-day window."
+    },
+    "/nudgeEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/NudgeEvent" },
+      "description": "Behavioral accountability nudge history for engagement tracking."
+    },
+    "/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Grounded StudyFlow Companion notes with native diagram structures."
+    },
+    "/actionItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ActionItem" },
+      "description": "Auto-populated action items inbox linked to StudyNotes."
+    },
+    "/studyBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/StudyBlock" },
+      "description": "Editable app-owned study blocks scheduled on the Week/Day timetable."
+    },
+    "/calendarSettings/{userId}": {
+      "schema": { "$ref": "#/entities/CalendarSettings" },
+      "description": "Private owner-only read-only .ics feed URL and study-hour preferences."
+    }
+  }
+}

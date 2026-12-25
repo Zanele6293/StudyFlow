@@ -1,0 +1,532 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif-editorial: "Cormorant Garamond", Georgia, serif;
+}
+
+/* -------------------------------------------------------------------------
+   9 Mature Stationery Planner Themes (persisted via localStorage)
+   ------------------------------------------------------------------------- */
+:root,
+[data-theme="sage"] {
+  --sf-bg: #f3efea;
+  --sf-surface: #faf8f5;
+  --sf-elevated: #ffffff;
+  --sf-cell: #efebe4;
+  --sf-border: #d8d2c7;
+  --sf-ink: #2c302e;
+  --sf-muted: #636965;
+  --sf-accent: #5c7163;
+  --sf-accent-soft: #7c9082;
+  --sf-accent-tint: #e8eeea;
+  --sf-accent-ink: #ffffff;
+  --sf-time-a: #e6ebe7;
+  --sf-time-b: #eef1ee;
+  --sf-time-a-ink: #37463c;
+  --sf-time-b-ink: #37463c;
+  --sf-locked-bg: #e8e4dd;
+  --sf-locked-ink: #5a564f;
+  --sf-free-bg: #eaf1ec;
+  --sf-free-ink: #3d5646;
+  --sf-display-font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --sf-paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.028'/%3E%3C/svg%3E");
+  --sf-bg-pattern: var(--sf-paper-grain);
+  --sf-bg-size: 180px 180px;
+  --sf-card-shadow: 0 1px 2px rgba(44, 42, 38, 0.03), 0 4px 16px -8px rgba(44, 42, 38, 0.06);
+  /* Spiral-notebook & sticky-note tokens */
+  --sf-paper-border: #2d2a32;
+  --sf-paper-shadow: 2px 3px 0px rgba(45, 42, 50, 0.14);
+  --sf-note-ink: #252329;
+  --sf-note-muted: #4b4652;
+  --sf-note-1: linear-gradient(180deg, #f5b7cb 0%, #f8c9d8 100%);
+  --sf-note-2: linear-gradient(180deg, #fde396 0%, #feeba8 100%);
+  --sf-note-3: linear-gradient(180deg, #a6dcf5 0%, #bce6fa 100%);
+  --sf-note-4: linear-gradient(180deg, #d7cef2 0%, #e4ddf7 100%);
+  --sf-note-5: linear-gradient(180deg, #bce6cf 0%, #ceefdd 100%);
+  --sf-slip-bg: #faf6ee;
+  --sf-slip-border: #2d2a32;
+  --sf-slip-dash: rgba(45, 42, 50, 0.34);
+  --sf-slip-ink: #353028;
+  --sf-slip-muted: #665e52;
+  --sf-daytab-bg: #e7ede9;
+  --sf-daytab-ink: #252329;
+  --sf-hole-fill: #faf8f5;
+}
+
+[data-theme="palm"] {
+  --sf-bg: #fcfbf7;
+  --sf-surface: #f6f3eb;
+  --sf-elevated: #ffffff;
+  --sf-cell: #efece4;
+  --sf-border: #dfd9c8;
+  --sf-ink: #2d2a24;
+  --sf-muted: #6d6659;
+  --sf-accent: #8a752e;
+  --sf-accent-soft: #9a8438;
+  --sf-accent-tint: #f3eedc;
+  --sf-accent-ink: #ffffff;
+  --sf-time-a: #efe9d4;
+  --sf-time-b: #f6f2e5;
+  --sf-time-a-ink: #5c4e1c;
+  --sf-time-b-ink: #5c4e1c;
+  --sf-locked-bg: #ece8de;
+  --sf-locked-ink: #5e584d;
+  --sf-free-bg: #f1efe4;
+  --sf-free-ink: #5d5120;
+  --sf-display-font: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+[data-theme="blush"] {
+  --sf-bg: #f9f1ee;
+  --sf-surface: #fffdfc;
+  --sf-elevated: #ffffff;
+  --sf-cell: #f3e9e5;
+  --sf-border: #e2d6d1;
+  --sf-ink: #332c2b;
+  --sf-muted: #756866;
+  --sf-accent: #6e7565;
+  --sf-accent-soft: #c88a8e;
+  --sf-accent-tint: #f6e7e8;
+  --sf-accent-ink: #ffffff;
+  --sf-time-a: #f2dfe0;
+  --sf-time-b: #e7eae3;
+  --sf-time-a-ink: #5c3a3c;
+  --sf-time-b-ink: #3f4638;
+  --sf-locked-bg: #ede5e2;
+  --sf-locked-ink: #645856;
+  --sf-free-bg: #e9efe5;
+  --sf-free-ink: #424d3b;
+  --sf-display-font: "Cormorant Garamond", Georgia, serif;
+}
+
+[data-theme="coral"] {
+  --sf-bg: #f8fafb;
+  --sf-surface: #ffffff;
+  --sf-elevated: #ffffff;
+  --sf-cell: #f1f3f5;
+  --sf-border: #dfe4e8;
+  --sf-ink: #1f2933;
+  --sf-muted: #5c6975;
+  --sf-accent: #d96b67;
+  --sf-accent-soft: #4ebec9;
+  --sf-accent-tint: #fdeeed;
+  --sf-accent-ink: #ffffff;
+  --sf-time-a: #f4a6a3;
+  --sf-time-b: #6bd3df;
+  --sf-time-a-ink: #4a1e1d;
+  --sf-time-b-ink: #124349;
+  --sf-locked-bg: #eef1f4;
+  --sf-locked-ink: #52606d;
+  --sf-free-bg: #e4f7f9;
+  --sf-free-ink: #175c63;
+  --sf-display-font: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+[data-theme="lavender"] {
+  --sf-bg: #f6f4fa;
+  --sf-surface: #fcfbfe;
+  --sf-elevated: #ffffff;
+  --sf-cell: #eeeaf5;
+  --sf-border: #dad2e6;
+  --sf-ink: #2c2735;
+  --sf-muted: #696077;
+  --sf-accent: #6e5b8e;
+  --sf-accent-soft: #9785b4;
+  --sf-accent-tint: #f0ebf7;
+  --sf-accent-ink: #ffffff;
+  --sf-time-a: #e8e1f2;
+  --sf-time-b: #f1edf7;
+  --sf-time-a-ink: #463761;
+  --sf-time-b-ink: #463761;
+  --sf-locked-bg: #eae5f1;
+  --sf-locked-ink: #5a5068;
+  --sf-free-bg: #eeeaf5;
+  --sf-free-ink: #4c3d66;
+  --sf-display-font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --sf-note-1: linear-gradient(180deg, #ddd2f6 0%, #ebe3fb 100%);
+  --sf-note-2: linear-gradient(180deg, #cbe0f7 0%, #deecfc 100%);
+  --sf-note-3: linear-gradient(180deg, #f3cddc 0%, #f9dfea 100%);
+  --sf-note-4: linear-gradient(180deg, #f6ebd1 0%, #faf2e2 100%);
+  --sf-note-5: linear-gradient(180deg, #cde8dc 0%, #dff2e9 100%);
+  --sf-daytab-bg: #ebe4f6;
+  --sf-daytab-ink: #2c253a;
+  --sf-hole-fill: #fcfbfe;
+}
+
+[data-theme="pastel"] {
+  --sf-bg: #fdf9ee;
+  --sf-surface: #fffdf6;
+  --sf-elevated: #ffffff;
+  --sf-cell: #f7f1e1;
+  --sf-border: #dfd6c1;
+  --sf-ink: #252329;
+  --sf-muted: #665f59;
+  --sf-accent: #7a5ea8;
+  --sf-accent-soft: #d98aa8;
+  --sf-accent-tint: #f8e8ef;
+  --sf-accent-ink: #ffffff;
+  --sf-time-a: #fde396;
+  --sf-time-b: #a6dcf5;
+  --sf-time-a-ink: #252329;
+  --sf-time-b-ink: #252329;
+  --sf-locked-bg: #faf6ee;
+  --sf-locked-ink: #474139;
+  --sf-free-bg: #eef7f1;
+  --sf-free-ink: #285640;
+  --sf-display-font: "Quicksand", "Plus Jakarta Sans", system-ui, sans-serif;
+  --sf-bg-pattern: radial-gradient(rgba(96, 86, 70, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(168, 152, 128, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 152, 128, 0.08) 1px, transparent 1px);
+  --sf-bg-size: 20px 20px, 20px 20px, 20px 20px;
+  --sf-note-1: linear-gradient(180deg, #f5b7cb 0%, #f8c9d8 100%);
+  --sf-note-2: linear-gradient(180deg, #fde396 0%, #feeba8 100%);
+  --sf-note-3: linear-gradient(180deg, #a6dcf5 0%, #bce6fa 100%);
+  --sf-note-4: linear-gradient(180deg, #d7cef2 0%, #e4ddf7 100%);
+  --sf-note-5: linear-gradient(180deg, #bce6cf 0%, #ceefdd 100%);
+  --sf-slip-bg: #faf6ee;
+  --sf-daytab-bg: #f8ecd4;
+  --sf-daytab-ink: #252329;
+  --sf-hole-fill: #fffdf6;
+}
+
+[data-theme="mauve"] {
+  --sf-bg: #f4eef0;
+  --sf-surface: #fbf8f9;
+  --sf-elevated: #fffefe;
+  --sf-cell: #ece3e6;
+  --sf-border: #d9c8ce;
+  --sf-ink: #32282d;
+  --sf-muted: #6c5b62;
+  --sf-accent: #825667;
+  --sf-accent-soft: #b28a99;
+  --sf-accent-tint: #f1e4e9;
+  --sf-accent-ink: #ffffff;
+  --sf-time-a: #ead9df;
+  --sf-time-b: #f0e4e8;
+  --sf-time-a-ink: #4a2e38;
+  --sf-time-b-ink: #4a2e38;
+  --sf-locked-bg: #f5eff1;
+  --sf-locked-ink: #5a4b51;
+  --sf-free-bg: #ebf0ec;
+  --sf-free-ink: #3e5245;
+  --sf-display-font: "Cormorant Garamond", Georgia, serif;
+  --sf-note-1: linear-gradient(180deg, #e5c1cd 0%, #efd3dc 100%);
+  --sf-note-2: linear-gradient(180deg, #efe1c6 0%, #f5ebd8 100%);
+  --sf-note-3: linear-gradient(180deg, #cad7e4 0%, #dce5ee 100%);
+  --sf-note-4: linear-gradient(180deg, #d8c8de 0%, #e5dae9 100%);
+  --sf-note-5: linear-gradient(180deg, #cad9cf 0%, #dbe6de 100%);
+  --sf-slip-bg: #f8f3f1;
+  --sf-daytab-bg: #eadde2;
+  --sf-daytab-ink: #32282d;
+  --sf-hole-fill: #fbf8f9;
+}
+
+[data-theme="slate"] {
+  --sf-bg: #121417;
+  --sf-surface: #1a1d23;
+  --sf-elevated: #21252d;
+  --sf-cell: #16191f;
+  --sf-border: #2a2f3a;
+  --sf-ink: #e8ecf2;
+  --sf-muted: #9aa3b2;
+  --sf-accent: #648de5;
+  --sf-accent-soft: #7ea1ec;
+  --sf-accent-tint: #202a40;
+  --sf-accent-ink: #0f141c;
+  --sf-time-a: #1f2531;
+  --sf-time-b: #242a36;
+  --sf-time-a-ink: #c6d4f0;
+  --sf-time-b-ink: #c6d4f0;
+  --sf-locked-bg: #22262e;
+  --sf-locked-ink: #9aa3b2;
+  --sf-free-bg: #1b2824;
+  --sf-free-ink: #84c8a6;
+  --sf-display-font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --sf-paper-grain: none;
+  --sf-bg-pattern: none;
+  --sf-card-shadow: none;
+  --sf-paper-border: rgba(203, 213, 225, 0.34);
+  --sf-paper-shadow: 2px 3px 0px rgba(0, 0, 0, 0.4);
+  --sf-note-ink: #f1f4f8;
+  --sf-note-muted: #cbd5e1;
+  --sf-note-1: linear-gradient(180deg, #4b313e 0%, #3d2833 100%);
+  --sf-note-2: linear-gradient(180deg, #4b4228 0%, #3d3621 100%);
+  --sf-note-3: linear-gradient(180deg, #283f4f 0%, #213441 100%);
+  --sf-note-4: linear-gradient(180deg, #3b3350 0%, #302941 100%);
+  --sf-note-5: linear-gradient(180deg, #274238 0%, #20362e 100%);
+  --sf-slip-bg: #22262f;
+  --sf-slip-border: rgba(203, 213, 225, 0.3);
+  --sf-slip-dash: rgba(203, 213, 225, 0.25);
+  --sf-slip-ink: #dbe3ee;
+  --sf-slip-muted: #9aa3b2;
+  --sf-daytab-bg: #252b36;
+  --sf-daytab-ink: #e8ecf2;
+  --sf-hole-fill: #1a1d23;
+}
+
+[data-theme="espresso"] {
+  --sf-bg: #181512;
+  --sf-surface: #221e1a;
+  --sf-elevated: #2a2520;
+  --sf-cell: #1c1814;
+  --sf-border: #38312a;
+  --sf-ink: #efece6;
+  --sf-muted: #aba092;
+  --sf-accent: #c59b5f;
+  --sf-accent-soft: #d4b17b;
+  --sf-accent-tint: #30281c;
+  --sf-accent-ink: #181512;
+  --sf-time-a: #2c241b;
+  --sf-time-b: #252019;
+  --sf-time-a-ink: #e7cfaa;
+  --sf-time-b-ink: #d7c7b0;
+  --sf-locked-bg: #2a2520;
+  --sf-locked-ink: #a69b8d;
+  --sf-free-bg: #23281e;
+  --sf-free-ink: #b2c598;
+  --sf-display-font: "Cormorant Garamond", Georgia, serif;
+  --sf-paper-grain: none;
+  --sf-bg-pattern: none;
+  --sf-card-shadow: none;
+  --sf-paper-border: rgba(212, 177, 123, 0.34);
+  --sf-paper-shadow: 2px 3px 0px rgba(0, 0, 0, 0.45);
+  --sf-note-ink: #f4efe7;
+  --sf-note-muted: #cfc4b4;
+  --sf-note-1: linear-gradient(180deg, #4a3034 0%, #3d272b 100%);
+  --sf-note-2: linear-gradient(180deg, #4c3d26 0%, #3e321f 100%);
+  --sf-note-3: linear-gradient(180deg, #2d3b42 0%, #243036 100%);
+  --sf-note-4: linear-gradient(180deg, #3e3240 0%, #332935 100%);
+  --sf-note-5: linear-gradient(180deg, #2e3b2e 0%, #253025 100%);
+  --sf-slip-bg: #29231d;
+  --sf-slip-border: rgba(212, 177, 123, 0.28);
+  --sf-slip-dash: rgba(212, 177, 123, 0.24);
+  --sf-slip-ink: #ece4d8;
+  --sf-slip-muted: #aba092;
+  --sf-daytab-bg: #2f2820;
+  --sf-daytab-ink: #efece6;
+  --sf-hole-fill: #221e1a;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--sf-bg);
+    background-image: var(--sf-bg-pattern);
+    background-repeat: repeat;
+    background-size: var(--sf-bg-size);
+    color: var(--sf-ink);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--sf-display-font);
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    outline-color: var(--sf-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean Markdown typography for grounded study notes */
+.sf-markdown h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--sf-ink);
+  margin-top: 1.25rem;
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--sf-border);
+}
+.sf-markdown h2:first-child {
+  margin-top: 0;
+}
+.sf-markdown h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--sf-ink);
+  margin-top: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+.sf-markdown p {
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--sf-ink);
+  margin-bottom: 0.65rem;
+}
+.sf-markdown ul,
+.sf-markdown ol {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  padding-left: 1.25rem;
+  margin-bottom: 0.7rem;
+  color: var(--sf-ink);
+}
+.sf-markdown ul {
+  list-style-type: disc;
+}
+.sf-markdown ol {
+  list-style-type: decimal;
+}
+.sf-markdown li {
+  margin-bottom: 0.25rem;
+}
+.sf-markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  background-color: var(--sf-cell);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+}
+.sf-markdown pre {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background-color: var(--sf-cell);
+  border: 1px solid var(--sf-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+}
+.sf-markdown pre code {
+  background: transparent;
+  padding: 0;
+}
+.sf-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.82rem;
+}
+.sf-markdown th,
+.sf-markdown td {
+  border: 1px solid var(--sf-border);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+.sf-markdown th {
+  background-color: var(--sf-cell);
+  font-weight: 600;
+}
+.sf-markdown blockquote {
+  background-color: var(--sf-accent-tint);
+  border: 1px solid var(--sf-border);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  margin: 0.65rem 0;
+  color: var(--sf-ink);
+}
+
+/* Botanical fine-line divider for Markdown horizontal rules */
+.sf-markdown hr {
+  border: 0;
+  height: 18px;
+  margin: 1.35rem 0;
+  background-color: var(--sf-accent-soft);
+  opacity: 0.36;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 18' fill='none'%3E%3Cpath d='M0 9H138M182 9H320' stroke='%23000' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M160 3C165 5 167 9 160 15C153 9 155 5 160 3Z' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M148 9C151 6.5 154 6.5 157 9M172 9C169 6.5 166 6.5 163 9' stroke='%23000' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 18' fill='none'%3E%3Cpath d='M0 9H138M182 9H320' stroke='%23000' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M160 3C165 5 167 9 160 15C153 9 155 5 160 3Z' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M148 9C151 6.5 154 6.5 157 9M172 9C169 6.5 166 6.5 163 9' stroke='%23000' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: min(100%, 320px) 18px;
+  mask-size: min(100%, 320px) 18px;
+}
+
+/* Soft warm stationery card depth on light themes; matte none on dark themes */
+.sf-stationery-card {
+  box-shadow: var(--sf-card-shadow);
+}
+
+/* CSS-driven botanical motif switching (no theme prop threading required) */
+.sf-motif {
+  display: none;
+}
+:root:not([data-theme]) .sf-motif-sage,
+[data-theme="sage"] .sf-motif-sage,
+[data-theme="palm"] .sf-motif-palm,
+[data-theme="blush"] .sf-motif-floral,
+[data-theme="coral"] .sf-motif-floral,
+[data-theme="lavender"] .sf-motif-lavender,
+[data-theme="pastel"] .sf-motif-pastel,
+[data-theme="mauve"] .sf-motif-mauve,
+[data-theme="slate"] .sf-motif-fern,
+[data-theme="espresso"] .sf-motif-fern {
+  display: block;
+}
+
+/* Spiral-notebook sticky-note cards & locked vellum slips (Timetable) */
+.sf-notebook-card {
+  position: relative;
+  border: 1.5px solid var(--sf-paper-border);
+  border-radius: 6px 6px 10px 10px;
+  box-shadow: var(--sf-paper-shadow);
+  color: var(--sf-note-ink);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sf-notebook-card:hover {
+  transform: translateY(-1px);
+}
+.sf-note-0 { background-image: var(--sf-note-1); }
+.sf-note-1 { background-image: var(--sf-note-2); }
+.sf-note-2 { background-image: var(--sf-note-3); }
+.sf-note-3 { background-image: var(--sf-note-4); }
+.sf-note-4 { background-image: var(--sf-note-5); }
+
+.sf-note-meta {
+  color: var(--sf-note-muted);
+}
+
+.sf-vellum-slip {
+  position: relative;
+  background-color: var(--sf-slip-bg);
+  color: var(--sf-slip-ink);
+  border: 1.5px solid var(--sf-slip-border);
+  border-radius: 6px 6px 10px 10px;
+  box-shadow: var(--sf-paper-shadow);
+}
+.sf-vellum-inner {
+  border: 1px dashed var(--sf-slip-dash);
+  border-radius: 4px;
+}
+.sf-vellum-meta {
+  color: var(--sf-slip-muted);
+}
+
+.sf-daytab-card {
+  background-color: var(--sf-daytab-bg);
+  color: var(--sf-daytab-ink);
+  border: 1.5px solid var(--sf-paper-border);
+  border-radius: 8px 8px 4px 4px;
+  box-shadow: 0 2px 0 rgba(45, 42, 50, 0.1);
+}
+
+
+

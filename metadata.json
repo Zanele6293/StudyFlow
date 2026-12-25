@@ -1,0 +1,6 @@
+{
+  "name": "Cadence — AI Organiser",
+  "description": "AI-powered student organiser with voice-to-text task parsing, flexible priority buffer zones, idle-time catch-up recovery, YouTube accountability nudges, streak analytics, and Friday reflection synthesis.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
