@@ -31,6 +31,7 @@ interface SmartTimetableViewProps {
   settings: CalendarSettingsRecord;
   studyBlocks: StudyBlockRecord[];
   actionItems: ActionItemRecord[];
+  latestSourceTitle?: string;
   externalTimed: ExternalCalendarEvent[];
   externalAllDay: ExternalAllDayEvent[];
   syncing: boolean;
@@ -84,6 +85,7 @@ export const SmartTimetableView: React.FC<SmartTimetableViewProps> = ({
   settings,
   studyBlocks,
   actionItems,
+  latestSourceTitle = '',
   externalTimed,
   externalAllDay,
   syncing,
@@ -211,7 +213,10 @@ export const SmartTimetableView: React.FC<SmartTimetableViewProps> = ({
   );
 
   const dayAllDay = useMemo(() => externalAllDay.filter((e) => e.date === activeDayISO), [externalAllDay, activeDayISO]);
-  const unscheduledActions = useMemo(() => actionItems.filter((a) => !a.isCompleted), [actionItems]);
+  const unscheduledActions = useMemo(
+    () => actionItems.filter((a) => !a.isCompleted && !a.scheduledBlockId),
+    [actionItems],
+  );
 
   const shiftPeriod = (dir: -1 | 0 | 1) => {
     if (dir === 0) {
@@ -852,14 +857,23 @@ export const SmartTimetableView: React.FC<SmartTimetableViewProps> = ({
             className="relative overflow-hidden lg:col-span-4 rounded-xl border p-4 space-y-3 self-start sf-stationery-card"
             style={{ backgroundColor: 'var(--sf-surface)', borderColor: 'var(--sf-border)' }}
           >
-            <h2 className="relative z-10 text-sm font-semibold" style={{ color: 'var(--sf-ink)' }}>
-              Unscheduled Action Items
-            </h2>
+            <div className="relative z-10 space-y-0.5">
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--sf-ink)' }}>
+                Unscheduled Action Items
+              </h2>
+              {latestSourceTitle && (
+                <p className="text-[11px] truncate" style={{ color: 'var(--sf-muted)' }}>
+                  From: {latestSourceTitle}
+                </p>
+              )}
+            </div>
             {unscheduledActions.length === 0 ? (
               <div className="relative py-4 text-center">
                 <CornerBotanicalAccent theme={theme} className="w-16 h-16 absolute -bottom-3 -right-3 z-0" />
                 <p className="relative z-10 text-xs" style={{ color: 'var(--sf-muted)' }}>
-                  Extract meeting tasks in StudyFlow Companion to auto-slot them here.
+                  {latestSourceTitle
+                    ? 'All action items for your latest source are scheduled.'
+                    : 'Extract tasks in StudyFlow Companion to auto-slot them here.'}
                 </p>
               </div>
             ) : (

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -23,12 +23,15 @@ import {
   Upload,
 } from 'lucide-react';
 import { VisualDiagramPanel } from '../VisualDiagramPanel';
+import { StudyPlanPanel } from '../StudyPlanPanel';
 import { CornerBotanicalAccent } from '../CornerBotanicalAccent';
 import type {
   ActionItemRecord,
   PlannerThemeId,
   StudyMode,
   StudyNoteRecord,
+  StudyPlanResponse,
+  StudyPlanTask,
   StudySourceType,
   VisualDiagram,
 } from '../../types';
@@ -56,10 +59,40 @@ interface StudyFlowViewProps {
   onToggleActionItem: (item: ActionItemRecord) => void;
   onDeleteActionItem: (id: string) => void;
   onAutoSlotAction: (item: ActionItemRecord) => void;
+  onCreateBlock?: (params: {
+    title: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    tag: string;
+  }) => Promise<void>;
   onShowToast: (msg: string) => void;
 }
 
 const DEFAULT_TAGS = ['#WeThinkCode', '#GroupProject', '#ExamPrep', '#Standup'];
+const STUDY_PLAN_STORAGE_KEY = 'studyflow_active_study_plan';
+
+function getDefaultDeadlineISO(daysAhead = 7): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function loadSavedStudyPlan(): StudyPlanResponse | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STUDY_PLAN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StudyPlanResponse;
+    if (!parsed || !Array.isArray(parsed.schedule) || !parsed.inputs) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 function downloadMarkdown(filename: string, content: string) {
   const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
@@ -80,6 +113,7 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
   onToggleActionItem,
   onDeleteActionItem,
   onAutoSlotAction,
+  onCreateBlock,
   onShowToast,
 }) => {
   const [libraryOpen, setLibraryOpen] = useState(true);
@@ -123,6 +157,49 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
   const [activeNote, setActiveNote] = useState<StudyNoteRecord | null>(studyNotes[0] ?? null);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
+
+  // Smart Study Plan Engine state (safe defaults matching prompt spec)
+  const [isPlanMode, setIsPlanMode] = useState(false);
+  const [planDeadline, setPlanDeadline] = useState(() => getDefaultDeadlineISO(7));
+  const [planWindow, setPlanWindow] = useState('18:00 - 20:00');
+  const [planMaxBlockMins, setPlanMaxBlockMins] = useState(35);
+  const [planDailyCapHours, setPlanDailyCapHours] = useState(2);
+  const [planKnownTopics, setPlanKnownTopics] = useState('');
+  const [studyPlan, setStudyPlan] = useState<StudyPlanResponse | null>(() => loadSavedStudyPlan());
+
+  const persistStudyPlan = (next: StudyPlanResponse | null) => {
+    setStudyPlan(next);
+    try {
+      if (next) {
+        window.localStorage.setItem(STUDY_PLAN_STORAGE_KEY, JSON.stringify(next));
+      } else {
+        window.localStorage.removeItem(STUDY_PLAN_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  // Keep activeNote synced to the most recent note when Firestore loads or when deleted
+  useEffect(() => {
+    if (studyNotes.length === 0) {
+      if (activeNote !== null) setActiveNote(null);
+      return;
+    }
+    if (!activeNote || !studyNotes.some((n) => n.id === activeNote.id)) {
+      setActiveNote(studyNotes[0]);
+    }
+  }, [studyNotes, activeNote]);
+
+  const activeSourceNote = activeNote ?? studyNotes[0] ?? null;
+
+  const visibleActionItems = useMemo(() => {
+    if (isPlanMode && studyPlan) return [];
+    if (!activeSourceNote) return [];
+    return actionItems.filter(
+      (a) => !a.isCompleted && !a.scheduledBlockId && a.sourceNoteId === activeSourceNote.id,
+    );
+  }, [actionItems, activeSourceNote, isPlanMode, studyPlan]);
 
   const availableTags = useMemo(() => {
     const set = new Set<string>(DEFAULT_TAGS);
@@ -311,6 +388,30 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
 
     setGenerating(true);
     try {
+      if (isPlanMode) {
+        const planRes = await fetch('/api/studyflow/study-plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...payload,
+            deadline: planDeadline || getDefaultDeadlineISO(7),
+            studyWindow: planWindow.trim() || '18:00 - 20:00',
+            maxBlockMins: Number(planMaxBlockMins) || 35,
+            dailyCapHours: Number(planDailyCapHours) || 2,
+            knownTopics: planKnownTopics.trim() || 'None',
+          }),
+        });
+        const planData = await planRes.json();
+        if (!planRes.ok) throw new Error(planData.error || 'Could not generate study plan.');
+        persistStudyPlan(planData as StudyPlanResponse);
+        const count = (planData.schedule || []).reduce(
+          (sum: number, d: { tasks?: unknown[] }) => sum + (d.tasks?.length || 0),
+          0,
+        );
+        onShowToast(`Generated calm study plan with ${count} bite-sized blocks.`);
+        return;
+      }
+
       const res = await fetch('/api/studyflow/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -366,6 +467,62 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
     } finally {
       setGenerating(false);
     }
+  };
+
+  const handleAddPlanTaskToTimetable = async (date: string, task: StudyPlanTask) => {
+    if (!onCreateBlock) {
+      onShowToast('Timetable scheduling is unavailable right now.');
+      return;
+    }
+    await onCreateBlock({
+      title: `${task.title} (${task.priority})`,
+      date,
+      startTime: task.start_time,
+      endTime: task.end_time,
+      tag: tag || '#ExamPrep',
+    });
+    if (studyPlan) {
+      persistStudyPlan({
+        ...studyPlan,
+        schedule: studyPlan.schedule.map((d) =>
+          d.date !== date
+            ? d
+            : { ...d, tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, scheduled: true } : t)) },
+        ),
+      });
+    }
+    onShowToast(`Added "${task.title}" to Smart Timetable (${date} ${task.start_time}).`);
+  };
+
+  const handleAddAllPlanTasksToTimetable = async () => {
+    if (!onCreateBlock || !studyPlan) return;
+    let added = 0;
+    const nextSchedule = [];
+    for (const day of studyPlan.schedule) {
+      const nextTasks = [];
+      for (const task of day.tasks) {
+        if (!task.scheduled) {
+          await onCreateBlock({
+            title: `${task.title} (${task.priority})`,
+            date: day.date,
+            startTime: task.start_time,
+            endTime: task.end_time,
+            tag: tag || '#ExamPrep',
+          });
+          added++;
+          nextTasks.push({ ...task, scheduled: true });
+        } else {
+          nextTasks.push(task);
+        }
+      }
+      nextSchedule.push({ ...day, tasks: nextTasks });
+    }
+    persistStudyPlan({ ...studyPlan, schedule: nextSchedule });
+    onShowToast(
+      added > 0
+        ? `Added ${added} bite-sized study ${added === 1 ? 'block' : 'blocks'} to Smart Timetable.`
+        : 'All study blocks are already on your timetable.',
+    );
   };
 
   const handleCopyMarkdown = async () => {
@@ -526,10 +683,13 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
                       key={n.id}
                       className="group flex items-start justify-between gap-2 p-2 rounded-lg border cursor-pointer transition-colors"
                       style={{
-                        backgroundColor: activeNote?.id === n.id ? 'var(--sf-accent-tint)' : 'var(--sf-elevated)',
-                        borderColor: activeNote?.id === n.id ? 'var(--sf-accent)' : 'var(--sf-border)',
+                        backgroundColor: !isPlanMode && activeNote?.id === n.id ? 'var(--sf-accent-tint)' : 'var(--sf-elevated)',
+                        borderColor: !isPlanMode && activeNote?.id === n.id ? 'var(--sf-accent)' : 'var(--sf-border)',
                       }}
-                      onClick={() => setActiveNote(n)}
+                      onClick={() => {
+                        setActiveNote(n);
+                        setIsPlanMode(false);
+                      }}
                     >
                       <div className="min-w-0">
                         <div className="text-xs font-semibold truncate" style={{ color: 'var(--sf-ink)' }}>
@@ -558,27 +718,38 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
               </div>
             </div>
 
-            {/* Unscheduled Action Items Inbox */}
+            {/* Unscheduled Action Items Inbox (Latest / Active Source Only) */}
             <div
               className="rounded-xl border p-4 space-y-3"
               style={{ backgroundColor: 'var(--sf-surface)', borderColor: 'var(--sf-border)' }}
             >
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--sf-muted)' }}>
-                  Action Items Inbox
-                </h2>
-                <span className="text-xs font-mono tabular-nums" style={{ color: 'var(--sf-accent)' }}>
-                  {actionItems.filter((a) => !a.isCompleted).length}
-                </span>
+              <div className="space-y-0.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--sf-muted)' }}>
+                    Action Items Inbox
+                  </h2>
+                  <span className="text-xs font-mono tabular-nums" style={{ color: 'var(--sf-accent)' }}>
+                    {visibleActionItems.length}
+                  </span>
+                </div>
+                {!isPlanMode && activeSourceNote && (
+                  <p className="text-[11px] truncate" style={{ color: 'var(--sf-muted)' }}>
+                    From: {activeSourceNote.title}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                {actionItems.length === 0 ? (
+                {visibleActionItems.length === 0 ? (
                   <p className="text-xs py-3 text-center" style={{ color: 'var(--sf-muted)' }}>
-                    Tasks extracted from transcripts appear here automatically.
+                    {isPlanMode && studyPlan
+                      ? 'Scheduled study blocks clear from your plan automatically.'
+                      : activeSourceNote
+                        ? 'No unscheduled action items left for this source.'
+                        : 'Tasks extracted from your latest source appear here automatically.'}
                   </p>
                 ) : (
-                  actionItems.map((item) => (
+                  visibleActionItems.map((item) => (
                     <div
                       key={item.id}
                       className="p-2.5 rounded-lg border space-y-1.5"
@@ -590,17 +761,17 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
                           onClick={() => onToggleActionItem(item)}
                           className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0"
                           style={{
-                            backgroundColor: item.isCompleted ? 'var(--sf-accent)' : 'transparent',
-                            borderColor: item.isCompleted ? 'var(--sf-accent)' : 'var(--sf-border)',
-                            color: item.isCompleted ? 'var(--sf-accent-ink)' : 'transparent',
+                            backgroundColor: 'transparent',
+                            borderColor: 'var(--sf-border)',
+                            color: 'transparent',
                           }}
-                          aria-label={`Toggle ${item.task}`}
+                          aria-label={`Complete ${item.task}`}
                         >
                           <Check className="w-3 h-3" />
                         </button>
                         <div className="min-w-0 flex-1">
                           <div
-                            className={`text-xs font-medium leading-snug ${item.isCompleted ? 'line-through opacity-60' : ''}`}
+                            className="text-xs font-medium leading-snug"
                             style={{ color: 'var(--sf-ink)' }}
                           >
                             {item.task}
@@ -620,21 +791,19 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
                         </button>
                       </div>
 
-                      {!item.isCompleted && (
-                        <button
-                          type="button"
-                          onClick={() => onAutoSlotAction(item)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md border transition-colors"
-                          style={{
-                            backgroundColor: item.scheduledBlockId ? 'var(--sf-free-bg)' : 'var(--sf-surface)',
-                            color: item.scheduledBlockId ? 'var(--sf-free-ink)' : 'var(--sf-accent)',
-                            borderColor: 'var(--sf-border)',
-                          }}
-                        >
-                          <CalendarPlus className="w-3 h-3" />
-                          {item.scheduledBlockId ? 'Scheduled (Re-Slot)' : 'Auto-Slot into Free Time'}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => onAutoSlotAction(item)}
+                        className="w-full inline-flex items-center justify-center gap-1.5 py-1 text-[11px] font-medium rounded-md border transition-colors"
+                        style={{
+                          backgroundColor: 'var(--sf-surface)',
+                          color: 'var(--sf-accent)',
+                          borderColor: 'var(--sf-border)',
+                        }}
+                      >
+                        <CalendarPlus className="w-3 h-3" />
+                        Auto-Slot into Free Time
+                      </button>
                     </div>
                   ))
                 )}
@@ -860,28 +1029,112 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
 
               {/* Mode, Tag & Generate Controls */}
               <div className="pt-3 border-t space-y-3" style={{ borderColor: 'var(--sf-border)' }}>
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--sf-cell)' }}>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--sf-cell)' }}>
                   {(
                     [
                       { id: 'concept', label: 'Concept' },
                       { id: 'spec', label: 'Spec & Code' },
-                      { id: 'actions', label: 'Action Items' },
+                      { id: 'actions', label: 'Actions' },
                     ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMode(m.id)}
-                      className="py-1.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap"
-                      style={{
-                        backgroundColor: mode === m.id ? 'var(--sf-elevated)' : 'transparent',
-                        color: mode === m.id ? 'var(--sf-ink)' : 'var(--sf-muted)',
-                      }}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
+                  ).map((m) => {
+                    const active = !isPlanMode && mode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          setIsPlanMode(false);
+                          setMode(m.id);
+                        }}
+                        className="py-1.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap"
+                        style={{
+                          backgroundColor: active ? 'var(--sf-elevated)' : 'transparent',
+                          color: active ? 'var(--sf-ink)' : 'var(--sf-muted)',
+                        }}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setIsPlanMode(true)}
+                    className="py-1.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap"
+                    style={{
+                      backgroundColor: isPlanMode ? 'var(--sf-elevated)' : 'transparent',
+                      color: isPlanMode ? 'var(--sf-accent)' : 'var(--sf-muted)',
+                    }}
+                  >
+                    Study Plan
+                  </button>
                 </div>
+
+                {isPlanMode && (
+                  <div
+                    className="rounded-lg border p-3 space-y-2.5 text-xs"
+                    style={{ backgroundColor: 'var(--sf-surface)', borderColor: 'var(--sf-border)' }}
+                  >
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span className="text-[11px]" style={{ color: 'var(--sf-muted)' }}>Target Deadline</span>
+                        <input
+                          type="date"
+                          value={planDeadline}
+                          onChange={(e) => setPlanDeadline(e.target.value)}
+                          className="w-full rounded-md border px-2 py-1 text-xs tabular-nums"
+                          style={{ backgroundColor: 'var(--sf-elevated)', borderColor: 'var(--sf-border)', color: 'var(--sf-ink)' }}
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[11px]" style={{ color: 'var(--sf-muted)' }}>Study Window</span>
+                        <input
+                          type="text"
+                          value={planWindow}
+                          onChange={(e) => setPlanWindow(e.target.value)}
+                          placeholder="18:00 - 20:00"
+                          className="w-full rounded-md border px-2 py-1 text-xs font-mono"
+                          style={{ backgroundColor: 'var(--sf-elevated)', borderColor: 'var(--sf-border)', color: 'var(--sf-ink)' }}
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[11px]" style={{ color: 'var(--sf-muted)' }}>Max Block (mins)</span>
+                        <input
+                          type="number"
+                          min={15}
+                          max={60}
+                          value={planMaxBlockMins}
+                          onChange={(e) => setPlanMaxBlockMins(Number(e.target.value))}
+                          className="w-full rounded-md border px-2 py-1 text-xs font-mono tabular-nums"
+                          style={{ backgroundColor: 'var(--sf-elevated)', borderColor: 'var(--sf-border)', color: 'var(--sf-ink)' }}
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[11px]" style={{ color: 'var(--sf-muted)' }}>Daily Cap (hours)</span>
+                        <input
+                          type="number"
+                          min={0.5}
+                          max={8}
+                          step={0.5}
+                          value={planDailyCapHours}
+                          onChange={(e) => setPlanDailyCapHours(Number(e.target.value))}
+                          className="w-full rounded-md border px-2 py-1 text-xs font-mono tabular-nums"
+                          style={{ backgroundColor: 'var(--sf-elevated)', borderColor: 'var(--sf-border)', color: 'var(--sf-ink)' }}
+                        />
+                      </label>
+                    </div>
+                    <label className="block space-y-1">
+                      <span className="text-[11px]" style={{ color: 'var(--sf-muted)' }}>Already Mastered (Light Review Only)</span>
+                      <input
+                        type="text"
+                        value={planKnownTopics}
+                        onChange={(e) => setPlanKnownTopics(e.target.value)}
+                        placeholder="None"
+                        className="w-full rounded-md border px-2 py-1 text-xs"
+                        style={{ backgroundColor: 'var(--sf-elevated)', borderColor: 'var(--sf-border)', color: 'var(--sf-ink)' }}
+                      />
+                    </label>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -916,7 +1169,13 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
                   style={{ backgroundColor: 'var(--sf-accent)', color: 'var(--sf-accent-ink)' }}
                 >
                   {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                  {generating ? 'Generating Grounded Note & Diagram...' : 'Generate Note & SVG Diagram'}
+                  {generating
+                    ? isPlanMode
+                      ? 'Building Calm Study Plan...'
+                      : 'Generating Grounded Note & Diagram...'
+                    : isPlanMode
+                      ? 'Generate Day-by-Day Study Plan'
+                      : 'Generate Note & SVG Diagram'}
                 </button>
               </div>
             </div>
@@ -924,7 +1183,30 @@ export const StudyFlowView: React.FC<StudyFlowViewProps> = ({
 
           {/* Grounded Markdown Output + Interactive Visual Diagram */}
           <section className="xl:col-span-7 space-y-5">
-            {activeNote ? (
+            {isPlanMode && studyPlan ? (
+              <StudyPlanPanel
+                plan={studyPlan}
+                onUpdatePlan={persistStudyPlan}
+                onAddTaskToTimetable={handleAddPlanTaskToTimetable}
+                onAddAllToTimetable={handleAddAllPlanTasksToTimetable}
+                onShowToast={onShowToast}
+              />
+            ) : isPlanMode ? (
+              <div
+                className="rounded-xl border p-12 text-center space-y-3"
+                style={{ backgroundColor: 'var(--sf-elevated)', borderColor: 'var(--sf-border)' }}
+              >
+                <CalendarPlus className="w-6 h-6 mx-auto" style={{ color: 'var(--sf-accent)' }} />
+                <div className="space-y-1 max-w-md mx-auto">
+                  <h2 className="text-base font-semibold" style={{ color: 'var(--sf-ink)' }}>
+                    Ready to build a calm study plan
+                  </h2>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--sf-muted)' }}>
+                    Provide a PDF page, URL, photo, voice memo, or notes on the left, tweak your deadline and daily cap (safe defaults prefilled), and generate bite-sized blocks with 5-minute GPS reminders.
+                  </p>
+                </div>
+              </div>
+            ) : activeNote ? (
               <>
                 <div
                   className="rounded-xl border overflow-hidden"

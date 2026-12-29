@@ -29,6 +29,42 @@ export type PlannerThemeId =
   | 'espresso';
 export type StudySourceType = 'pdf' | 'url' | 'photo' | 'voice' | 'text';
 export type StudyMode = 'concept' | 'spec' | 'actions';
+export type StudyPlanPriority = 'HIGH' | 'FLEX';
+
+export interface StudyPlanTaskReminder {
+  trigger_mins_before: number;
+  message: string;
+}
+
+export interface StudyPlanTask {
+  id: string;
+  title: string;
+  priority: StudyPlanPriority;
+  start_time: string;
+  end_time: string;
+  duration_mins: number;
+  is_editable: boolean;
+  source_anchor: string;
+  reminder: StudyPlanTaskReminder;
+  scheduled?: boolean;
+}
+
+export interface StudyPlanDay {
+  date: string;
+  tasks: StudyPlanTask[];
+}
+
+export interface StudyPlanResponse {
+  summary: string;
+  schedule: StudyPlanDay[];
+  inputs: {
+    deadline: string;
+    study_window: string;
+    max_block_mins: number;
+    daily_cap_hours: number;
+    known_topics: string;
+  };
+}
 
 export interface DiagramZone {
   id: string;

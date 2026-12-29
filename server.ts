@@ -857,6 +857,288 @@ ${modeInstructions}`;
   }
 });
 
+// 2b. StudyFlow Smart Study Engine — Calm, Day-by-Day Bite-Sized Plan + GPS Reminders
+function getSastDateISO(offsetDays = 0): string {
+  const now = new Date();
+  now.setDate(now.getDate() + offsetDays);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Johannesburg',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const y = parts.find((p) => p.type === 'year')?.value ?? '2026';
+  const m = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const d = parts.find((p) => p.type === 'day')?.value ?? '01';
+  return `${y}-${m}-${d}`;
+}
+
+function normalizeHHMM(value: unknown, fallback = '18:00'): string {
+  const str = String(value ?? '').trim();
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(str);
+  if (!match) return fallback;
+  return `${match[1].padStart(2, '0')}:${match[2]}`;
+}
+
+function addMinutesToHHMM(hhmm: string, mins: number): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const total = Math.max(0, Math.min(23 * 60 + 59, (h || 0) * 60 + (m || 0) + mins));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+app.post('/api/studyflow/study-plan', async (req, res) => {
+  const keyError = ensureApiKey();
+  if (keyError) {
+    res.status(500).json({ error: keyError });
+    return;
+  }
+
+  const {
+    sourceType = 'text',
+    title = '',
+    textContent = '',
+    imageBase64 = '',
+    imageMimeType = 'image/png',
+    audioBase64 = '',
+    audioMimeType = 'audio/webm',
+    pageNumber = 0,
+    deadline = '',
+    studyWindow = '',
+    maxBlockMins = 35,
+    dailyCapHours = 2,
+    knownTopics = '',
+    sanitizePII = true,
+  } = req.body ?? {};
+
+  const todayISO = getSastDateISO(0);
+  const defaultDeadline = getSastDateISO(7);
+  const safeDeadline =
+    typeof deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(deadline.trim())
+      ? deadline.trim()
+      : defaultDeadline;
+  const safeWindow =
+    typeof studyWindow === 'string' && studyWindow.trim().length >= 5
+      ? studyWindow.trim().slice(0, 40)
+      : '18:00 - 20:00';
+  const safeMaxBlockMins = Math.max(15, Math.min(60, Math.round(Number(maxBlockMins) || 35)));
+  const safeDailyCapHours = Math.max(0.5, Math.min(8, Number(dailyCapHours) || 2));
+  const safeKnownTopics =
+    typeof knownTopics === 'string' && knownTopics.trim().length > 0
+      ? knownTopics.trim().slice(0, 400)
+      : 'None';
+
+  let workingText = typeof textContent === 'string' ? textContent.trim().slice(0, 20000) : '';
+
+  try {
+    if (typeof audioBase64 === 'string' && audioBase64.length > 32) {
+      const normAudioMime = String(audioMimeType || 'audio/webm').split(';')[0].trim().toLowerCase();
+      if (!ALLOWED_AUDIO_MIME_TYPES.has(normAudioMime)) {
+        res.status(400).json({ error: `Unsupported audio type: ${normAudioMime}.` });
+        return;
+      }
+      const transInteraction = await audioAi.interactions.create({
+        model: 'gemini-3.5-transcribe',
+        input: [
+          { type: 'audio', data: audioBase64, mime_type: normAudioMime },
+          { type: 'text', text: 'Transcribe this audio clearly with punctuation. Return only the spoken transcript.' },
+        ],
+        store: false,
+      });
+      const transcript = transInteraction.output_text?.trim() || '';
+      workingText = workingText ? `${workingText}\n\n${transcript}` : transcript;
+    }
+
+    const hasImage = typeof imageBase64 === 'string' && imageBase64.length > 64;
+    if (!workingText && !hasImage) {
+      res.status(400).json({ error: 'Provide a PDF page, URL text, photo, voice memo, or pasted notes/code first.' });
+      return;
+    }
+
+    const sanitizedText = sanitizePII && workingText ? sanitizeTextForAI(workingText).sanitized : workingText;
+
+    const systemInstruction = `Act as the StudyFlow Smart Study Engine. Analyze the provided PDF, URL, or pasted code/notes and generate a calm, structured, day-by-day study plan.
+
+Today's Date (SAST): ${todayISO}
+Target Deadline: ${safeDeadline}
+Preferred Study Window: ${safeWindow}
+Max Block Length (Minutes): ${safeMaxBlockMins}
+Daily Study Cap (Hours): ${safeDailyCapHours}
+Already Mastered Topics (Light Review Only): ${safeKnownTopics}
+
+CORE RULES (STRICT GUARDRAILS):
+1. Bite-Sized Breakdown (Zero Burnout):
+   - Extract only high-value concepts, tricky sections, and hands-on practice tasks from the source material.
+   - Break large topics into short, focused blocks (15 to ${safeMaxBlockMins} minutes max). Never schedule marathon cram sessions.
+   - Attach an exact source anchor (page number, section title, or URL/code line) to every task.
+   - Topics listed under Already Mastered Topics must only get light optional review (FLEX).
+2. Editable Time & Priority Tagging:
+   - Estimate realistic minutes per task and always set is_editable: true.
+   - Assign a clear priority level: "HIGH" (core exam/project requirement) or "FLEX" (optional review that can safely shift if delayed).
+   - Keep tasks inside the preferred study window (${safeWindow}) and never exceed ${safeDailyCapHours} hours on any single day.
+3. Smart "GPS" Reminder Payload:
+   - For every scheduled task, generate a calm, actionable reminder triggered 5 minutes before start_time (trigger_mins_before: 5).
+   - The reminder message must state: the task name, duration, exact end time, and direct source anchor.
+   - Example: "Up next at 18:00 (30m): Short actionable task title. Ends at 18:30. Open PDF Page 14 to begin."
+4. Guilt-Free Recalibration:
+   - Leave 15-20% open buffer space before the deadline (${safeDeadline}). Never generate overdue warnings, guilt, or negative language.
+   - If total material exceeds the daily cap before the deadline, prioritize HIGH tasks and flag FLEX tasks as optional.
+5. Output Rules:
+   - Return ONLY valid JSON matching the schema — no markdown fences or extra text.
+   - summary must be exactly 2 calm plain-English sentences summarizing the source material.
+   - Schedule dates must be YYYY-MM-DD between ${todayISO} and ${safeDeadline}.`;
+
+    const contentBlocks: Array<Record<string, string>> = [];
+    if (hasImage) {
+      const allowedImg = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+      const cleanImgMime = String(imageMimeType || 'image/png').toLowerCase().trim();
+      contentBlocks.push({
+        type: 'image',
+        mime_type: allowedImg.includes(cleanImgMime) ? (cleanImgMime === 'image/jpg' ? 'image/jpeg' : cleanImgMime) : 'image/png',
+        data: imageBase64,
+      });
+    }
+    contentBlocks.push({
+      type: 'text',
+      text: `Source Type: ${sourceType}${pageNumber > 0 ? ` (Page ${pageNumber})` : ''}\nTitle Hint: ${String(title || '').slice(0, 120)}\n\nSource Material:\n${sanitizedText || '(Read all sections strictly from the attached page/photo image.)'}`,
+    });
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      system_instruction: systemInstruction,
+      input: contentBlocks as never,
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            summary: { type: 'string' },
+            schedule: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  date: { type: 'string' },
+                  tasks: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        id: { type: 'string' },
+                        title: { type: 'string' },
+                        priority: { type: 'string', enum: ['HIGH', 'FLEX'] },
+                        start_time: { type: 'string' },
+                        end_time: { type: 'string' },
+                        duration_mins: { type: 'integer' },
+                        is_editable: { type: 'boolean' },
+                        source_anchor: { type: 'string' },
+                        reminder: {
+                          type: 'object',
+                          properties: {
+                            trigger_mins_before: { type: 'integer' },
+                            message: { type: 'string' },
+                          },
+                          required: ['trigger_mins_before', 'message'],
+                        },
+                      },
+                      required: [
+                        'id',
+                        'title',
+                        'priority',
+                        'start_time',
+                        'end_time',
+                        'duration_mins',
+                        'is_editable',
+                        'source_anchor',
+                        'reminder',
+                      ],
+                    },
+                  },
+                },
+                required: ['date', 'tasks'],
+              },
+            },
+          },
+          required: ['summary', 'schedule'],
+        },
+      },
+    });
+
+    const outputText = interaction.output_text?.trim();
+    if (!outputText) {
+      res.status(502).json({ error: 'Gemini returned an empty study plan response.' });
+      return;
+    }
+
+    const parsed = JSON.parse(outputText);
+    const windowStartMatch = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(safeWindow);
+    const fallbackStart = windowStartMatch ? `${windowStartMatch[1].padStart(2, '0')}:${windowStartMatch[2]}` : '18:00';
+
+    let counter = 1;
+    const normalizedSchedule = (Array.isArray(parsed.schedule) ? parsed.schedule : [])
+      .slice(0, 31)
+      .map((day: Record<string, unknown>, dayIdx: number) => {
+        const dayDate =
+          typeof day.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day.date)
+            ? day.date
+            : getSastDateISO(dayIdx);
+        let cursor = fallbackStart;
+        const tasks = (Array.isArray(day.tasks) ? day.tasks : [])
+          .slice(0, 12)
+          .map((t: Record<string, unknown>) => {
+            const taskTitle = String(t.title || 'Focused study session').trim().slice(0, 120);
+            const priority = String(t.priority || 'HIGH').toUpperCase() === 'FLEX' ? 'FLEX' : 'HIGH';
+            const duration = Math.max(15, Math.min(safeMaxBlockMins, Math.round(Number(t.duration_mins) || 25)));
+            const start = normalizeHHMM(t.start_time, cursor);
+            const computedEnd = addMinutesToHHMM(start, duration);
+            const end = t.end_time ? normalizeHHMM(t.end_time, computedEnd) : computedEnd;
+            const anchor = String(t.source_anchor || (pageNumber > 0 ? `PDF Page ${pageNumber}` : 'Source Material'))
+              .trim()
+              .slice(0, 140);
+            const remObj = (t.reminder ?? {}) as Record<string, unknown>;
+            const rawMsg = typeof remObj.message === 'string' ? remObj.message.trim() : '';
+            const reminderMsg =
+              rawMsg.length >= 12
+                ? rawMsg.slice(0, 280)
+                : `Up next at ${start} (${duration}m): ${taskTitle}. Ends at ${end}. Open ${anchor} to begin.`;
+            cursor = end;
+            return {
+              id: `task_${counter++}`,
+              title: taskTitle,
+              priority,
+              start_time: start,
+              end_time: end,
+              duration_mins: duration,
+              is_editable: true,
+              source_anchor: anchor,
+              reminder: {
+                trigger_mins_before: 5,
+                message: reminderMsg,
+              },
+            };
+          });
+        return { date: dayDate, tasks };
+      })
+      .filter((d: { tasks: unknown[] }) => d.tasks.length > 0);
+
+    res.json({
+      summary: String(parsed.summary || '').trim().slice(0, 600),
+      schedule: normalizedSchedule,
+      inputs: {
+        deadline: safeDeadline,
+        study_window: safeWindow,
+        max_block_mins: safeMaxBlockMins,
+        daily_cap_hours: safeDailyCapHours,
+        known_topics: safeKnownTopics,
+      },
+    });
+  } catch (err) {
+    const { status, message } = getGeminiErrorStatusAndMessage(err);
+    res.status(status).json({ error: message });
+  }
+});
+
 // 3. Read-Only External Calendar (.ics) Sync — never logs or returns raw secret URL
 app.post('/api/calendar/sync', async (req, res) => {
   const { icsUrl, icsContent, startDate, endDate, timezone = 'Africa/Johannesburg' } = req.body ?? {};

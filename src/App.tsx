@@ -443,7 +443,7 @@ function WorkspaceShell() {
         const slot = freeSlots[0];
         const duration = Math.min(60, slot.durationMinutes);
         const endTime = minutesToTime(timeToMinutes(slot.startTime) + duration);
-        await createStudyBlock({
+        const createdBlockId = await createStudyBlock({
           ownerId: user.uid,
           title: item.task,
           linkedNoteId: item.sourceNoteId,
@@ -453,6 +453,9 @@ function WorkspaceShell() {
           endTime,
           tag: item.tag || '#Standup',
         });
+        setActionItems((prev) =>
+          prev.map((a) => (a.id === item.id ? { ...a, scheduledBlockId: createdBlockId } : a)),
+        );
         await refreshWorkspace(user);
         showToast(`Auto-slotted into ${dateStr} · ${slot.startTime}–${endTime}.`);
         return;
@@ -1230,6 +1233,7 @@ function WorkspaceShell() {
               onToggleActionItem={handleToggleActionItem}
               onDeleteActionItem={handleDeleteActionItem}
               onAutoSlotAction={handleAutoSlotAction}
+              onCreateBlock={handleCreateStudyBlock}
               onShowToast={showToast}
             />
           ) : activeTab === 'timetable' ? (
