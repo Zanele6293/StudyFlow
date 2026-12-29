@@ -783,13 +783,56 @@ function WorkspaceShell() {
 
   // Signed-out landing state
   if (!user) {
+    const isDarkTheme = theme === 'slate' || theme === 'espresso';
+    const heroImage = isDarkTheme
+      ? {
+          src: '/assets/aistudio/image_871589e1_30eab0ad.jpg',
+          alt: 'Dark slate study desk with brass lamp, leather planner, sticky notes, espresso cup, and laptop showing a calendar schedule',
+        }
+      : {
+          src: '/assets/aistudio/image_bc77d967_b618a57f.jpg',
+          alt: 'Monthly Study Board on warm linen paper with pinned pastel sticky notes and soft botanical leaf shadow',
+        };
+    const showcaseCards = [
+      {
+        src: '/assets/aistudio/image_2f151eb2_4060d7b1.jpg',
+        alt: 'Open dot-grid notebook with clipped pastel sticky notes next to a tablet displaying a clean flow diagram',
+        title: 'Grounded Notes & Diagrams',
+        description:
+          'Turn single PDF pages, articles, and whiteboard photos into concise study guides and interactive vector flowcharts.',
+        objectPosition: 'object-center',
+      },
+      {
+        src: '/assets/aistudio/image_90393265_c7c1ab1b.jpg',
+        alt: 'Student recording a voice reflection on her phone beside an open notebook and warm mug by a sunny window',
+        title: 'Friday Voice Reflections',
+        description:
+          'Capture quick voice memos as the week winds down and synthesize acquired skills, completed goals, and well-being.',
+        objectPosition: 'object-[50%_18%]',
+      },
+      isDarkTheme
+        ? {
+            src: '/assets/aistudio/image_bc77d967_b618a57f.jpg',
+            alt: 'Warm linen Monthly Study Board with pinned pastel sticky notes',
+            title: 'Light & Dark Stationery Themes',
+            description:
+              'Switch anytime between pastel dot-grid paper, lavender, dusty mauve, and calm matte dark desks.',
+            objectPosition: 'object-center',
+          }
+        : {
+            src: '/assets/aistudio/image_871589e1_30eab0ad.jpg',
+            alt: 'Dark slate study desk with brass lamp, planner, and evening calendar view on a laptop',
+            title: 'Day & Night Study Modes',
+            description:
+              'Switch seamlessly from warm pastel stationery paper to focused matte dark desks for late-evening study.',
+            objectPosition: 'object-center',
+          },
+    ];
+
     return (
-      <div
-        className="min-h-screen flex flex-col"
-        style={{ backgroundColor: 'var(--sf-bg)', color: 'var(--sf-ink)' }}
-      >
+      <div className="min-h-screen flex flex-col" style={{ color: 'var(--sf-ink)' }}>
         <header
-          className="h-16 px-6 lg:px-10 border-b flex items-center justify-between gap-6"
+          className="h-16 px-6 lg:px-10 border-b flex items-center justify-between gap-6 sticky top-0 z-30"
           style={{ backgroundColor: 'var(--sf-surface)', borderColor: 'var(--sf-border)' }}
         >
           <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
@@ -804,12 +847,17 @@ function WorkspaceShell() {
             className="hidden md:flex items-center gap-6 text-sm font-medium"
             style={{ color: 'var(--sf-muted)' }}
           >
-            <span className="whitespace-nowrap shrink-0">1-Page PDF Reader</span>
-            <span className="whitespace-nowrap shrink-0">Grounded Notes</span>
-            <span className="whitespace-nowrap shrink-0">Smart Timetable</span>
-            <span className="whitespace-nowrap shrink-0">Buffer Zones</span>
+            <a href="#highlights" className="hover:opacity-80 transition-opacity whitespace-nowrap shrink-0">
+              Grounded Notes
+            </a>
+            <a href="#highlights" className="hover:opacity-80 transition-opacity whitespace-nowrap shrink-0">
+              Smart Timetable
+            </a>
+            <a href="#highlights" className="hover:opacity-80 transition-opacity whitespace-nowrap shrink-0">
+              Voice Reflection
+            </a>
           </nav>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             {renderThemePicker()}
             <button
               type="button"
@@ -823,76 +871,112 @@ function WorkspaceShell() {
           </div>
         </header>
 
-        <main className="flex-1 max-w-6xl mx-auto w-full px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <h1
-              className="text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.12]"
-              style={{ fontFamily: 'var(--sf-display-font)', color: 'var(--sf-ink)' }}
-            >
-              Study one focused page at a time, with a calm smart timetable.
-            </h1>
-            <p className="text-base leading-relaxed max-w-xl" style={{ color: 'var(--sf-muted)' }}>
-              Turn PDF pages, articles, whiteboard photos, voice memos, and meeting notes into strictly grounded study guides, interactive vector diagrams, centralized action items, and auto-slotted study blocks around your read-only calendar.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <button
-                type="button"
-                onClick={handleSignIn}
-                disabled={signingIn}
-                className="px-6 py-3 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0"
-                style={{ backgroundColor: 'var(--sf-accent)', color: 'var(--sf-accent-ink)' }}
+        <main className="flex-1 w-full">
+          {/* Above the fold: calm hero with a single focal photograph */}
+          <section className="max-w-6xl mx-auto w-full px-6 py-14 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-5 space-y-6">
+              <h1
+                className="text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.12]"
+                style={{ fontFamily: 'var(--sf-display-font)', color: 'var(--sf-ink)' }}
               >
-                {signingIn ? 'Connecting Google Account...' : 'Continue with Google'}
-              </button>
-              <span className="text-xs" style={{ color: 'var(--sf-muted)' }}>
-                Private Firestore workspace · Zero AI prompt retention
-              </span>
+                Study one focused page at a time, with a calm smart timetable.
+              </h1>
+              <p className="text-base leading-relaxed max-w-md" style={{ color: 'var(--sf-muted)' }}>
+                Turn PDF pages, articles, whiteboard photos, and voice notes into grounded study guides, interactive flow diagrams, and flexible daily blocks around your read-only calendar.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  disabled={signingIn}
+                  className="px-6 py-3 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  style={{ backgroundColor: 'var(--sf-accent)', color: 'var(--sf-accent-ink)' }}
+                >
+                  {signingIn ? 'Connecting Google Account...' : 'Continue with Google'}
+                </button>
+              </div>
+              <p className="text-xs" style={{ color: 'var(--sf-muted)' }}>
+                Private Firestore workspace · Read-only .ics sync · Zero AI prompt retention
+              </p>
+              {authError && <p className="text-xs text-[#B91C1C]">{authError}</p>}
             </div>
-            {authError && <p className="text-xs text-[#B91C1C]">{authError}</p>}
-          </div>
 
-          <div
-            className="lg:col-span-6 rounded-xl border overflow-hidden"
-            style={{ backgroundColor: 'var(--sf-surface)', borderColor: 'var(--sf-border)' }}
+            <div className="lg:col-span-7">
+              <div
+                className="rounded-2xl border overflow-hidden aspect-[4/3] sf-stationery-card"
+                style={{ backgroundColor: 'var(--sf-surface)', borderColor: 'var(--sf-border)' }}
+              >
+                <img
+                  src={heroImage.src}
+                  alt={heroImage.alt}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Below the fold: airy 3-column feature showcase */}
+          <section
+            id="highlights"
+            className="border-t"
+            style={{ borderColor: 'var(--sf-border)' }}
           >
-            <div
-              className="px-6 py-4 border-b flex items-center justify-between"
-              style={{ borderColor: 'var(--sf-border)' }}
-            >
-              <span className="text-sm font-semibold" style={{ color: 'var(--sf-ink)' }}>
-                Weekly &amp; Day Planner Preview
-              </span>
-              <span className="text-xs font-mono" style={{ color: 'var(--sf-muted)' }}>
-                SAST · Read-Only .ics
-              </span>
+            <div className="max-w-6xl mx-auto w-full px-6 py-16 lg:py-20 space-y-10">
+              <div className="max-w-xl space-y-2">
+                <h2
+                  className="text-2xl lg:text-3xl font-semibold tracking-tight"
+                  style={{ fontFamily: 'var(--sf-display-font)', color: 'var(--sf-ink)' }}
+                >
+                  Designed around how students actually study
+                </h2>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--sf-muted)' }}>
+                  Everything stays organized in one quiet planner—notes, open gaps, and weekly reflections without clutter.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+                {showcaseCards.map((card) => (
+                  <article key={card.title} className="flex flex-col space-y-4">
+                    <div
+                      className="rounded-xl border overflow-hidden aspect-[4/3] sf-stationery-card"
+                      style={{ backgroundColor: 'var(--sf-surface)', borderColor: 'var(--sf-border)' }}
+                    >
+                      <img
+                        src={card.src}
+                        alt={card.alt}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        className={`w-full h-full object-cover ${card.objectPosition}`}
+                      />
+                    </div>
+                    <div className="space-y-1.5 px-0.5">
+                      <h3
+                        className="text-base font-semibold tracking-tight"
+                        style={{ fontFamily: 'var(--sf-display-font)', color: 'var(--sf-ink)' }}
+                      >
+                        {card.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--sf-muted)' }}>
+                        {card.description}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
-            <div className="divide-y" style={{ borderColor: 'var(--sf-border)' }}>
-              {[
-                { zone: '09:00 – 10:30', badge: 'Locked', task: 'Distributed Systems Lecture', meta: 'Synced from Google Calendar .ics' },
-                { zone: '10:30 – 12:00', badge: 'Free Slot', task: 'Auto-slot: Finish Raft state diagram review', meta: '1h 30m open gap · 1-click schedule' },
-                { zone: '14:00 – 15:00', badge: 'Study Block', task: 'Practice Recursion — Page 4 of 18', meta: 'Linked note · #ExamPrep' },
-                { zone: 'Evening Buffer', badge: 'Cadence', task: 'Friday voice reflection & weekly synthesis', meta: 'Zero cascading backlogs' },
-              ].map((row) => (
-                <div key={row.zone} className="px-6 py-4 space-y-1" style={{ borderColor: 'var(--sf-border)' }}>
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-mono tabular-nums font-medium" style={{ color: 'var(--sf-ink)' }}>
-                      {row.zone}
-                    </span>
-                    <span className="font-medium" style={{ color: 'var(--sf-accent)' }}>
-                      {row.badge}
-                    </span>
-                  </div>
-                  <div className="text-sm font-medium" style={{ color: 'var(--sf-ink)' }}>
-                    {row.task}
-                  </div>
-                  <div className="text-xs" style={{ color: 'var(--sf-muted)' }}>
-                    {row.meta}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          </section>
         </main>
+
+        <footer
+          className="border-t py-6 px-6 lg:px-10"
+          style={{ borderColor: 'var(--sf-border)' }}
+        >
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs" style={{ color: 'var(--sf-muted)' }}>
+            <span>StudyFlow Companion</span>
+            <span>SAST-aware smart timetable · Private per-user data</span>
+          </div>
+        </footer>
       </div>
     );
   }
